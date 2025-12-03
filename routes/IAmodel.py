@@ -1,5 +1,6 @@
 # routes/IAModel.py
 from flask import Blueprint, render_template, request, jsonify
+from flasgger import swag_from
 from ia_logic import (
     TRAIN_CSV, TEST_CSV, BALANCED_TRAIN_CSV,
     load_csv_safely, get_label_distribution,
@@ -152,4 +153,68 @@ def predict_endpoint():
         return jsonify({
             "status": "error",
             "message": f"Error al hacer la predicción: {e}"
+        }), 500
+
+@ia_bp.route("/predict_batch", methods=["POST"])
+def predict_batch():
+    try:
+        data = request.get_json(silent=True)
+
+        if data is None:
+            return jsonify({
+                "status": "error",
+                "message": "JSON inválido o vacío."
+            }), 400
+
+        resultados = []
+
+        # Helper interno para no repetir código
+        def procesar_pareja(pregunta, respuesta):
+            pregunta = (pregunta or "").strip()
+            respuesta = (respuesta or "").strip()
+            if not respuesta:
+                return  # si no hay respuesta, no tiene sentido clasificar
+
+            estrellas = predict_text(respuesta)
+            resultados.append({
+                "Pregunta": pregunta,
+                "Respuesta": respuesta,
+                "estrellas": int(estrellas)
+            })
+
+        # --------- Formato 1: lista directa ----------
+        if isinstance(data, list):
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                pregunta = item.get("Pregunta") or item.get("pregunta") or ""
+                respuesta = item.get("Respuesta") or item.get("respuesta") or ""
+                procesar_pareja(pregunta, respuesta)
+
+        # --------- Formato 2: objeto survey ----------
+        elif isinstance(data, dict) and "responses" in data:
+            for resp in data.get("responses", []):
+                items = resp.get("items") or []
+                for it in items:
+                    if not isinstance(it, dict):
+                        continue
+                    pregunta = it.get("Pregunta") or it.get("pregunta") or ""
+                    respuesta = it.get("Respuesta") or it.get("respuesta") or ""
+                    procesar_pareja(pregunta, respuesta)
+
+        else:
+            return jsonify({
+                "status": "error",
+                "message": "Formato de entrada no soportado. Envía una lista o un objeto con 'responses'."
+            }), 400
+
+        return jsonify({
+            "status": "success",
+            "resultados": resultados
+        })
+
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": f"Error al procesar el batch: {e}"
         }), 500
