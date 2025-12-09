@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>IA Reseñas - Piscina Tropical</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container py-4">
+    <h1 class="mb-4">Sistema de Reseñas con IA - Piscina Tropical</h1>
+
+    <!-- 1. Subir datasets -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-primary text-white">
+                    1. Subir datasets (train y test)
+                </div>
+                <div class="card-body">
+                    <form id="formUpload" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label">Archivo de entrenamiento (train.csv)</label>
+                            <input type="file" name="train_file" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Archivo de prueba (test.csv)</label>
+                            <input type="file" name="test_file" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Subir archivos</button>
+                    </form>
+                    <hr>
+                    <p class="mb-0">
+                        Estado:
+                        <span class="badge {{ 'bg-success' if train_exists else 'bg-secondary' }}" id="badgeTrain">
+                            Train: {{ 'OK' if train_exists else 'No encontrado' }}
+                        </span>
+                        <span class="badge {{ 'bg-success' if test_exists else 'bg-secondary' }}" id="badgeTest">
+                            Test: {{ 'OK' if test_exists else 'No encontrado' }}
+                        </span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Balanceo -->
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-warning">
+                    2. Balancear datos de entrenamiento
+                </div>
+                <div class="card-body">
+                    <form id="formBalanceData">
+                        <button id="btnBalanceData" type="submit" class="btn btn-warning"
+                                {% if not train_exists %}disabled{% endif %}>
+                            Balancear dataset
+                        </button>
+                    </form>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Distribución original:</h6>
+                            <pre id="distOriginal" style="white-space: pre-wrap; font-size: 0.85rem;">{{ dist_original or 'N/A' }}</pre>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Distribución balanceada:</h6>
+                            <pre id="distBalanced" style="white-space: pre-wrap; font-size: 0.85rem;">{{ dist_balanced or 'N/A' }}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Entrenamiento -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-success text-white">
+            3. Entrenar / generar modelo
+        </div>
+        <div class="card-body">
+            <form id="formTrainModel">
+                <button type="submit" id="btnTrainModel" class="btn btn-success"
+                        {% if not balanced_exists or not test_exists %}disabled{% endif %}>
+                    Entrenar modelo
+                </button>
+            </form>
+            <hr>
+            <h6>Métricas del último entrenamiento:</h6>
+            <pre id="metricsPre" style="white-space: pre-wrap; font-size: 0.85rem;">
+{{ metrics or 'Aún no se ha entrenado el modelo.' }}
+            </pre>
+        </div>
+    </div>
+
+    <!-- 4. Predicción -->
+    <div class="card shadow-sm mb-5">
+        <div class="card-header bg-info text-white">
+            4. Probar predicción
+        </div>
+        <div class="card-body">
+            <form id="formPredict">
+                <div class="mb-3">
+                    <label class="form-label">Escribe una reseña para Piscina Tropical</label>
+                    <textarea name="review_text" id="reviewText" class="form-control" rows="3" required>{{ last_review or '' }}</textarea>
+                </div>
+                <button type="submit" id="btnPredict" class="btn btn-info text-white"
+                        {% if not model_ready %}disabled{% endif %}>
+                    Predecir estrellas (1 a 5)
+                </button>
+            </form>
+            <hr>
+            <h5 id="predictionResult">
+                {% if prediction is not none %}
+                    Predicción: {{ prediction }} ⭐
+                {% else %}
+                    Predicción: -
+                {% endif %}
+            </h5>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
